@@ -30,15 +30,15 @@
 </p>
 <!-- particles going down, up, down up, etc -->
 <div></div>
-<input type="range"> <!-- gravity -->
-<input type="range"> <!-- timestep -->
+<label>Gravity<input type="range"></label> <!-- gravity -->
+<label>Timestep<input type="range"></label> <!-- timestep -->
 
 <p>
     Now that we have some constraints for our particles, let's try to spawn multiple of them together:
 </p>
 <!-- particles being spawned on same block, again going up and down -->
 <div></div>
-<input type="range"> <!-- particles count -->
+<label>Particles<input type="range"></label> <!-- particles count -->
 
 <p>
     And we can see how they don't collide, and instead phase one through the other one. So, let's go back at our intuition: we need a force that
@@ -51,19 +51,18 @@
 <h3> Density </h3>
 
 <p>
-    to implement such a force, we need to store one more information in our particles: density.
-    A particles' density represents how many other particles it has close-by. So, we also need to define
-    a "smoothing radius", how far from the particle we check for other particles.
+    To implement such a force, we need one more piece of information for each particle, density.
+    A particle's density measures how crowded its neighborhood is. So we also need to define a "smoothing radius", how far from the particle we look for neighbors.
 </p>
 
 <!-- particle surrounded by other particles -->
 <div></div>
-<input type="range"> <!-- smoothing radius -->
+<label>Smoothing radius<input type="range"></label> <!-- smoothing radius -->
 
 <p>
     Now, if we think about it, the closer a certain particle is to another particle, the stronger should the repulsing force be, as with magnets.
     Also, the farther another particle is, the less it should contribute. The way we model this behaviour is with "smoothing kernels", a funky
-    name for a bell shaped function. And what this function describes is really just how much a particle contributes to our main particle density,
+    name for a function. And what this function describes is really just how much a particle contributes to our main particle density,
     based on how distant it is from it.
 
     The reference used to make this explorable uses a particular bell shaped kernel, the poly6 smoothing kernel.
@@ -71,66 +70,118 @@
 
 <!-- particles increasing / decreasing distance + how the kernel changes their applied density -->
 <div></div>
-<input type="range"> <!-- particles distance -->
+<label>Distance<input type="range"></label> <!-- particles distance -->
 
 <p>
-    Putting it all together, we now can calculate our density for each particle! And, from our density, we can derive the force we talked about, which
-    is really just pressure. Particles will try to travel towards areas with lower pressure (areas with lower density) and will distance themselves from
-    areas with high pressure (higher density). Just like a fluid would try to do!
+    From density we can derive the force we talked about. We pick an ideal density, the one we want our fluid to have, and check how far off each particle is:
 
-    So, how do we go from density to pressure? We pick an ideal density, the one we want our fluid to have, and check how far off each particle is:
-    pressure = k * (density − ideal density). To turn pressure into a force, we use the rate of change of a kernel. But our previous kernel cannot work here.
-    Here, k is a "stiffness constant". Which really just modulates how strong the earlier described force should be. Now, as you might note, if density is higher than the ideal,
-    pressure is positive and particles push apart. If it's lower, pressure is negative and they pull together.
-    To turn pressure into a force, we use the rate of change of a kernel. But our previous kernel cannot work here. Look at what happens when two particles get too close:
+    pressure = k * ( density - ideal density)
+
+    Here k is a "stiffness constant", which sets how strong the force is. If density is higher than the ideal, pressure is positive and particles push apart.
+    If it's lower, pressure is negative and they pull together. So particles move from high pressure towards low pressure, just like a fluid would!
+
+    To turn pressure into a force, we use the gradient of a kernel: how quickly it changes, and in which direction.
 </p>
 
-<!-- particles that can be moved too close, show pressure, use poly6 -->
+<!-- two draggable particles, poly6, show force against distance -->
+<div></div>
+<label>Ideal density <input type="range"></label>
+<label>Stiffness <input type="range"></label>
+<label>Distance <input type="range"></label>
+
+<p>
+    You might have noticed how our force is not really that strong when we get closer and closer to 0 distance, and the reason is how our poly6 smoothing kernel is
+    shaped! Having a bell shaped curve, as we get closer to the top of the bell, so at x = 0, the gradient (rate of change) vanishes. We instead need a kernel that keeps
+    a strong rate of change even when our distance is as small as possible, and that's why for pressure we switch to the spiky smoothing kernel!
+</p>
+
+<!-- two draggable particles, spiky, show force against distance -->
+<div></div>
+<label>Ideal density <input type="range"></label>
+<label>Stiffness <input type="range"></label>
+<label>Distance <input type="range"></label>
+
+<h3> Keeping pressure symmetric </h3>
+
+<p>
+    One issue remains. If particle A only uses B's pressure, and B only uses A's, the two feel different strengths of push whenever their pressures differ.
+    The fix is for both to use the average, (pressure_A + pressure_B) / 2. The full force on particle i, summed over every neighbor j (not itself), is:
+
+    Fi = - sum massj * (pressurei + pressurej ) / (2 * densityj) * nablaWspiky
+
+    Note that this is a force per unit of volume, and that's why Fa and Fb for a pair may not look exactly opposite, but
+    once each is multiplied yb it's particle's volume (mass / density) they are!
+</p>
+
+<!-- particles that can be moved too close, show pressure, use spiky, show that it's not symmetric, toggle for symmetric -->
 <div></div>
 <input type="range"> <!-- particles distance -->
 
+<h3> Viscosity </h3>
+
 <p>
-    As now we are using the rate of change of our kernel, so it's gradient, as we get closer to 0 we are multiplying with a smaller and smaller quantity, as our
-    poly6 kernel is bell shaped, and therefore changes less and less as we get closer to 0. So, instead, we use another kernel, the spiky kernel! This one keeps
-    a pretty high rate of change even as we get closer to 0!
+    Now, in a fluid, we have one last force too, viscosity. A body of fluid will try to act as if it was a single body, particles mimic what
+    their neighbours do, a behaviour led by friction. Friction also means that some energy is lost into heat, so it should also lead to
+    velocity dispersion. So, our viscosity force should
 </p>
 
-<!-- particles that can be moved too close, show pressure, use spiky -->
+<ul>
+    <li>Make particles move alike</li>
+    <li>Make particles lose some energy</li>
+</ul>
+
+<p>
+    To make particles move alike and lose some energy, it's pretty simple, just compute the difference between one particle velocity and the other particle's velocity.
+    Now, to control how strong viscosity is based on distance, as we multiply with the laplacian, we cannot use our previous kernels, their can laplacian is negative.
+    So we switch to a new kernel, the viscosity kernel, whose laplacian is always positive and never pushes particles apart.
+
+    Therefore, our final viscosity formula, for any particle is the following:
+
+    Fvisci = μ * sum mass j * (velj - veli) / densityj * LaplacianViscosityKernel
+
+    Where μ is the viscosity constant, modulating how strong our viscosity force is.
+
+    Note how as always mass / density appears, as we compute forces per unit of volume!
+</p>
+
+<!-- two particles moving left right, one particle in the middle staying still, affect all by viscosity based on constant -->
 <div></div>
-<input type="range"> <!-- particles distance -->
+<label>Viscosity constant <input type="range"></label> <!-- viscosity constant -->
+
+<h3> From force to movement </h3>
 
 <p>
-    One last issue arises: the force particle A applies on B isn't the same as the force B applies on A.
-    Our reference has a simple fix: instead of using only the neighbor's pressure, use the average of both, (pressure_A + pressure_B) / 2.
-    Then divide by the neighbor's density and multiply by the kernel gradient, with a minus sign.
-</p>
+    Now we could try putting everything together, but we haven't yet described how our particles should accelerate.
+    We do have forces though, and going from forces to acceleration is actually very simple! First we sum the forces coming from other particles,
+    then divide by the particle's own density, and then add gravity.
 
-<!-- particles that can be moved too close, show pressure, use spiky, show that it's not symmetric -->
-<div></div>
-<input type="range"> <!-- particles distance -->
+    Why density? Newton tells us that acceleration = force / mass: the heavier something is, the harder it is to get it moving.
+    But our F isn't the force on the whole particle, it's the force on each unit of volume of fluid around it. So we have to divide by
+    the mass in that same unit of volume, and mass per unit of volume is exactly what density is. Put another way: the total force is F × volume,
+    the mass is density × volume, and when we divide one by the other the volume cancels out. This means that the same push moves a crowded (dense)
+    region less than a sparse one.
 
-<p>
-    To handle this issue, in our reference a simple fix is presented: instead of calculating pressure as density * gradient of kernel,
-    calculate is as ((density_particle1 * density_particle2) / 2) * gradient of kernel. A simple formula change to handle such a pesky issue
-</p>
+    Then why isn't gravity divided too? Gravity pulls harder on heavier things: per unit of volume it is density × gravity.
+    Divide that by density and we are left with just gravity, which is why everything falls with the same acceleration. So our acceleration is:
 
-<p>
-    To make this work for more particles, we sum the force from every neighbor. If particle A has B, C and D around it, its force is AB + AC + AD.
+    accelerationi = (Fi + Fvisci) / densityi + gravity
 
-    So now, let's see how our particles behave with everything put together!
-</p>
+    At this point, updating each particle at every time step is just:
 
-<!-- particles refusing to move :( -->
-<div></div>
+    <code>velocityi += accelerationi * timestep</code>
+    positioni += velocity * timestep
 
-<p>
-    Of course, they aren't moving, we haven't yet gone from force to movement. To get acceleration, we divide the total force by the particle's own density, then add gravity.
-    Therefore, putting again everything together.. we finally have our fluid simulation!
 </p>
 
 <!-- various particles getting to perfect ideal density -->
 <div></div>
+<label>Gravity <input type="range"></label> <!-- viscosity constant -->
 
+<p>
+    And now, we can also add another force, given by our mouse! Move your mouse around to give the particles some movement!
+</p>
+<!-- various particles getting to perfect ideal density, mouse movement -->
+<div></div>
 
 <footer>
     References: https://matthias-research.github.io/pages/publications/sca03.pdf
