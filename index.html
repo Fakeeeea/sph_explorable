@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+
+<h1>Making a SPH (Smoothed Particle Hydrodynamics) fluid simulator</h1>
+
+<h2> The intuition </h2>
+<p>
+    We want to simulate fluid, that sounds pretty hard. So let's simplify our idea of a fluid, and think about a fluid like a mix of particles, particles
+    applying forces on one another following some rules.
+</p>
+
+<p>
+    What rules do our particles follow? Well, let's go back at thinking of how our fluid behaves: our fluid should act as a single body, so our particles shouldn't get too far
+    one from the other. But also, our fluid should not compress to a single point, there has to be a force keeping these balls far apart.
+    Said like this, it a fluid sounds very simple. But guess what? A fluid is actually this simple to implement with SPH!
+</p>
+
+<h2> The implementation </h2>
+<h3> Particles </h3>
+<p>
+    Now, before working on the fluid simulation let's implement the particles:
+    one particle should not be able to escape the simulation area, and to make it move let's make it affected by gravity.
+    As with any other physics related simulation, we also need a time step, so how much time passes between two instants.
+    Said time step should not be too small, or our simulation will be too slow, but also not too big, or our simulation data could explode to infinity.
+</p>
+<!-- particles going down, up, down up, etc -->
+<div></div>
+<input type="range"> <!-- gravity -->
+<input type="range"> <!-- timestep -->
+
+<p>
+    Now that we have some constraints for our particles, let's try to spawn multiple of them together:
+</p>
+<!-- particles being spawned on same block, again going up and down -->
+<div></div>
+<input type="range"> <!-- particles count -->
+
+<p>
+    And we can see how they don't collide, and instead phase one through the other one. So, let's go back at our intuition: we need a force that
+</p>
+<ul>
+    <li>keeps our particles from getting too close</li>
+    <li>keeps our particles from getting too far</li>
+</ul>
+
+<h3> Density </h3>
+
+<p>
+    to implement such a force, we need to store one more information in our particles: density.
+    A particles' density represents how many other particles it has close-by. So, we also need to define
+    a "smoothing radius", how far from the particle we check for other particles.
+</p>
+
+<!-- particle surrounded by other particles -->
+<div></div>
+<input type="range"> <!-- smoothing radius -->
+
+<p>
+    Now, if we think about it, the closer a certain particle is to another particle, the stronger should the repulsing force be, as with magnets.
+    Also, the farther another particle is, the less it should contribute. The way we model this behaviour is with "smoothing kernels", a funky
+    name for a bell shaped function. And what this function describes is really just how much a particle contributes to our main particle density,
+    based on how distant it is from it.
+
+    The reference used to make this explorable uses a particular bell shaped kernel, the poly6 smoothing kernel.
+</p>
+
+<!-- particles increasing / decreasing distance + how the kernel changes their applied density -->
+<div></div>
+<input type="range"> <!-- particles distance -->
+
+<p>
+    Putting it all together, we now can calculate our density for each particle! And, from our density, we can derive the force we talked about, which
+    is really just pressure. Particles will try to travel towards areas with lower pressure (areas with lower density) and will distance themselves from
+    areas with high pressure (higher density). Just like a fluid would try to do!
+
+    So, how do we go from density to pressure? We pick an ideal density, the one we want our fluid to have, and check how far off each particle is:
+    pressure = k * (density − ideal density). To turn pressure into a force, we use the rate of change of a kernel. But our previous kernel cannot work here.
+    Here, k is a "stiffness constant". Which really just modulates how strong the earlier described force should be. Now, as you might note, if density is higher than the ideal,
+    pressure is positive and particles push apart. If it's lower, pressure is negative and they pull together.
+    To turn pressure into a force, we use the rate of change of a kernel. But our previous kernel cannot work here. Look at what happens when two particles get too close:
+</p>
+
+<!-- particles that can be moved too close, show pressure, use poly6 -->
+<div></div>
+<input type="range"> <!-- particles distance -->
+
+<p>
+    As now we are using the rate of change of our kernel, so it's gradient, as we get closer to 0 we are multiplying with a smaller and smaller quantity, as our
+    poly6 kernel is bell shaped, and therefore changes less and less as we get closer to 0. So, instead, we use another kernel, the spiky kernel! This one keeps
+    a pretty high rate of change even as we get closer to 0!
+</p>
+
+<!-- particles that can be moved too close, show pressure, use spiky -->
+<div></div>
+<input type="range"> <!-- particles distance -->
+
+<p>
+    One last issue arises: the force particle A applies on B isn't the same as the force B applies on A.
+    Our reference has a simple fix: instead of using only the neighbor's pressure, use the average of both, (pressure_A + pressure_B) / 2.
+    Then divide by the neighbor's density and multiply by the kernel gradient, with a minus sign.
+</p>
+
+<!-- particles that can be moved too close, show pressure, use spiky, show that it's not symmetric -->
+<div></div>
+<input type="range"> <!-- particles distance -->
+
+<p>
+    To handle this issue, in our reference a simple fix is presented: instead of calculating pressure as density * gradient of kernel,
+    calculate is as ((density_particle1 * density_particle2) / 2) * gradient of kernel. A simple formula change to handle such a pesky issue
+</p>
+
+<p>
+    To make this work for more particles, we sum the force from every neighbor. If particle A has B, C and D around it, its force is AB + AC + AD.
+
+    So now, let's see how our particles behave with everything put together!
+</p>
+
+<!-- particles refusing to move :( -->
+<div></div>
+
+<p>
+    Of course, they aren't moving, we haven't yet gone from force to movement. To get acceleration, we divide the total force by the particle's own density, then add gravity.
+    Therefore, putting again everything together.. we finally have our fluid simulation!
+</p>
+
+<!-- various particles getting to perfect ideal density -->
+<div></div>
+
+
+<footer>
+    References: https://matthias-research.github.io/pages/publications/sca03.pdf
+</footer>
+
+</body>
+</html>
