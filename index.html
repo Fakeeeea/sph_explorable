@@ -29,16 +29,16 @@
     Said time step should not be too small, or our simulation will be too slow, but also not too big, or our simulation data could explode to infinity.
 </p>
 <!-- particles going down, up, down up, etc -->
-<div></div>
-<label>Gravity<input type="range"></label> <!-- gravity -->
-<label>Timestep<input type="range"></label> <!-- timestep -->
+<canvas id="particlebounce" width="300" height="150"></canvas>
+<label>Gravity<input type="range" id="particlebounceGravity" min="-20" max="20" step="0.1" value="9.81"></label><span id="particlebounceGravityValue">9.81</span> <!-- gravity -->
+<label>Timestep<input type="range" id="particlebounceTimestep" min="0.01" max="1" step="0.001" value="0.0166"></label><span id="particlebounceTimestepValue">0.0166</span> <!-- timestep -->
 
 <p>
     Now that we have some constraints for our particles, let's try to spawn multiple of them together:
 </p>
 <!-- particles being spawned on same block, again going up and down -->
-<div></div>
-<label>Particles<input type="range"></label> <!-- particles count -->
+<canvas id="particlesunaware" width="300" height="150"></canvas>
+<label>Particles<input type="range" id="particlesunawareCount" min="2" max="10" step="1" value="4"></label><span id="particlesunawareValue">4</span> <!-- particles count -->
 
 <p>
     And we can see how they don't collide, and instead phase one through the other one. So, let's go back at our intuition: we need a force that
@@ -56,9 +56,9 @@
 </p>
 
 <!-- particle surrounded by other particles -->
-<div></div>
-<label>Smoothing radius<input type="range"></label> <!-- smoothing radius -->
-
+<canvas id="densitykerneless" width="300" height="150"></canvas>
+<label>Smoothing radius<input type="range" id="densitykernelessRadius" min="0.1" max="100" step="0.1" value="1"></label><span id="densitykernelessValue">1</span> <!-- smoothing radius -->
+<p>Particle density: <span id="densitykernelessOutput">0</span> </p>
 <p>
     Now, if we think about it, the closer a certain particle is to another particle, the stronger should the repulsing force be, as with magnets.
     Also, the farther another particle is, the less it should contribute. The way we model this behaviour is with "smoothing kernels", a funky
@@ -69,8 +69,10 @@
 </p>
 
 <!-- particles increasing / decreasing distance + how the kernel changes their applied density -->
-<div></div>
-<label>Distance<input type="range"></label> <!-- particles distance -->
+<canvas id="densitykernel" width="300" height="150"></canvas>
+<label>Distance<input type="range" id="densitykernelDistance" min="0.1" max="150" step="0.1" value="100"></label><span id="densitykernelDistanceValue">100</span> <!-- particles distance -->
+<label>Smoothing radius<input type="range" id="densitykernelRadius" min="0.1" max="100" step="0.1" value="1"></label><span id="densitykernelRadiusValue">1</span> <!-- smoothing radius -->
+<p>Particle density: <span id="densitykernelOutput">0</span> </p>
 
 <p>
     From density we can derive the force we talked about. We pick an ideal density, the one we want our fluid to have, and check how far off each particle is:
@@ -81,13 +83,14 @@
     If it's lower, pressure is negative and they pull together. So particles move from high pressure towards low pressure, just like a fluid would!
 
     To turn pressure into a force, we use the gradient of a kernel: how quickly it changes, and in which direction.
+
+    Fi = - sum massj * pressurei / densityj * nablaWpoly6
 </p>
 
 <!-- two draggable particles, poly6, show force against distance -->
-<div></div>
-<label>Ideal density <input type="range"></label>
-<label>Stiffness <input type="range"></label>
-<label>Distance <input type="range"></label>
+<canvas id="poly6force" width="300" height="150"></canvas>
+<label>Ideal density <input id="poly6forceDensity" type="range" min="0.0001" max="0.1" step="0.0001" value="0.0001"></label><span id="poly6forceDensityValue">0.0001</span>
+<label>Distance <input id="poly6forceDistance" type="range"  min="0.1" max="150" step="0.1" value="100"></label><span id="poly6forceDistanceValue">100</span>
 
 <p>
     You might have noticed how our force is not really that strong when we get closer and closer to 0 distance, and the reason is how our poly6 smoothing kernel is
@@ -96,16 +99,15 @@
 </p>
 
 <!-- two draggable particles, spiky, show force against distance -->
-<div></div>
-<label>Ideal density <input type="range"></label>
-<label>Stiffness <input type="range"></label>
-<label>Distance <input type="range"></label>
+<canvas id="spikyforce" width="300" height="150"></canvas>
+<label>Ideal density <input id="spikyforceDensity" type="range" min="0.0001" max="0.1" step="0.0001" value="0.0001"></label><span id="spikyforceDensityValue">0.0001</span>
+<label>Distance <input id="spikyforceDistance" type="range"  min="0.1" max="150" step="0.1" value="100"></label><span id="spikyforceDistanceValue">100</span>
 
 <h3> Keeping pressure symmetric </h3>
 
 <p>
     One issue remains. If particle A only uses B's pressure, and B only uses A's, the two feel different strengths of push whenever their pressures differ.
-    The fix is for both to use the average, (pressure_A + pressure_B) / 2. The full force on particle i, summed over every neighbor j (not itself), is:
+    The fix is for both to use the average, (pressure_A + pressure_B) / 2. The full force on particle i, summed over every neighbor j, is:
 
     Fi = - sum massj * (pressurei + pressurej ) / (2 * densityj) * nablaWspiky
 
@@ -114,8 +116,9 @@
 </p>
 
 <!-- particles that can be moved too close, show pressure, use spiky, show that it's not symmetric, toggle for symmetric -->
-<div></div>
-<input type="range"> <!-- particles distance -->
+<canvas id="spikysymmetry" width="300" height="150"></canvas>
+<label>Ideal density <input id="spikysymmetryDensity" type="range" min="0.0001" max="0.1" step="0.0001" value="0.0001"></label><span id="spikysymmetryDensityValue">0.0001</span>
+<label>Distance <input id="spikysymmetryDistance" type="range"  min="0.1" max="150" step="0.1" value="100"></label><span id="spikysymmetryDistanceValue">100</span>
 
 <h3> Viscosity </h3>
 
@@ -145,8 +148,9 @@
 </p>
 
 <!-- two particles moving left right, one particle in the middle staying still, affect all by viscosity based on constant -->
-<div></div>
-<label>Viscosity constant <input type="range"></label> <!-- viscosity constant -->
+<p>click to reset</p>
+<canvas id="viscousdemo" width="300" height="150"></canvas>
+<label>Viscosity <input id="viscousdemoViscosity" type="range"  min="0" max="1" step="0.1" value="0.2"></label><span id="viscousdemoViscosityValue">0.2</span> <!-- viscosity constant -->
 
 <h3> From force to movement </h3>
 
@@ -174,18 +178,20 @@
 </p>
 
 <!-- various particles getting to perfect ideal density -->
-<div></div>
-<label>Gravity <input type="range"></label> <!-- viscosity constant -->
+<canvas id="finaldemo" width="300" height="150"></canvas>
+<label>Gravity <input id="finaldemoGravity" type="range" min="-600" max="600" step="10" value="250"></label><span id="finaldemoGravityValue">250</span>
 
 <p>
     And now, we can also add another force, given by our mouse! Move your mouse around to give the particles some movement!
 </p>
 <!-- various particles getting to perfect ideal density, mouse movement -->
-<div></div>
+<canvas id="finaldemomouse" width="300" height="150"></canvas>
 
 <footer>
     References: https://matthias-research.github.io/pages/publications/sca03.pdf
 </footer>
+
+<script src="index.js"></script>
 
 </body>
 </html>
