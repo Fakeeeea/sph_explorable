@@ -68,8 +68,38 @@ input[type="range"] {
     min-width: 0;
     height: 2.75rem;
     margin: 0;
-    accent-color: var(--water);
+    appearance: none;
+    background: transparent;
     cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--water);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--water);
+}
+
+input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
 }
 
 input:focus-visible {
@@ -99,7 +129,7 @@ code, .formula, .output {
     white-space: pre;
     margin: 1rem 0;
     padding: 0.75rem 1rem;
-    background-color: rgba(10,10,10,0.05)
+    background-color: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 .withoutput > canvas {
@@ -124,4 +154,11 @@ footer {
     body { padding: 3rem 1.5rem 4rem; font-size: 1.125rem; }
     h1 { font-size: 2.5rem; }
     input[type="range"] { height: 2rem; }
+}
+
+@media (prefers-color-scheme: dark) {
+    canvas {
+        filter: invert(0.9) hue-rotate(180deg);
+        box-shadow: none;
+    }
 }

@@ -234,8 +234,10 @@ where current is the particle we are calculating the forces of, and "other" is e
 </p>
 
 <!-- two particles moving left right, one particle in the middle staying still, affect all by viscosity based on constant -->
-<p>click to reset</p>
-<canvas id="viscousdemo" width="300" height="150"></canvas>
+<div>
+    <p class="output">click to reset</p>
+    <canvas id="viscousdemo" width="300" height="150"></canvas>
+</div>
 <label>Viscosity <input id="viscousdemoViscosity" type="range"  min="0" max="1" step="0.1" value="0.2"></label><span id="viscousdemoViscosityValue">0.2</span> <!-- viscosity constant -->
 
 <h3> From force to movement </h3>
@@ -272,7 +274,11 @@ position += velocity * timestep</pre>
     And now, we can also add another force, given by our mouse! Move your mouse around to give the particles some movement!
 </p>
 <!-- various particles getting to perfect ideal density, mouse movement -->
-<canvas id="finaldemomouse" width="300" height="150"></canvas>
+<div>
+    <p class="output">click to reset</p>
+    <canvas id="finaldemomouse" width="300" height="150"></canvas>
+</div>
+
 
 <p>
     While our simulation looks far from a fluid, what matters is that it moves like a fluid, because from then on it's only some rendering magic to apply!
