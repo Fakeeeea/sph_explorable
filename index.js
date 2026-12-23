@@ -7,6 +7,12 @@ const viscLap = (r, h = 1) => r < h ? 40 / (PI * h ** 5) * (h - r) : 0;
 const W = 300;
 const H = 150;
 
+document.querySelectorAll('canvas').forEach(c => {
+    c.width = W * 3;
+    c.height = H * 3;
+    c.getContext('2d').scale(3, 3);
+});
+
 const PI = Math.PI;
 const RADIUS = 5
 
@@ -691,3 +697,64 @@ initFluid('finaldemo', {
     gravityValue: document.getElementById('finaldemoGravityValue')
 });
 initFluid('finaldemomouse', { mouse: true });
+
+function plotKernel(canvasId, kernel, title, odd = false) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext("2d");
+
+    const samples = 200;
+    const halves = [-1, 1].map(side => {
+        const points = [];
+        for (let i = 0; i <= samples; i++) {
+            const r = i / samples;
+            points.push({ x: side * r, y: (odd ? side : 1) * kernel(r) });
+        }
+        return points;
+    });
+    const values = halves.flat().map(p => p.y);
+
+
+    const min = Math.min(0, ...values);
+    const max = Math.max(0, ...values);
+
+    const left = 36, right = W - 12, top = 24, bottom = H - 22;
+    const toX = x => left + (x + 1) / 2 * (right - left);
+    const toY = v => bottom - (v - min) / (max - min) * (bottom - top);
+
+    clearAndFrame(ctx);
+
+    ctx.strokeStyle = '#999';
+    ctx.beginPath();
+    ctx.moveTo(left, top);
+    ctx.lineTo(left, bottom);
+    ctx.moveTo(left, toY(0));
+    ctx.lineTo(right, toY(0));
+    ctx.stroke();
+
+    ctx.strokeStyle = '#1673b1';
+    ctx.lineWidth = 2;
+    for (const points of halves) {
+        ctx.beginPath();
+        points.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(toX(p.x), toY(p.y));
+            else ctx.lineTo(toX(p.x), toY(p.y));
+        });
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = '#333';
+    ctx.font = '9px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('r', right, H - 9);
+    ctx.fillText('0', left - 4, toY(0) + 3);
+    if (max > 0) ctx.fillText(max.toFixed(2), left - 4, toY(max) + 3);
+    if (min < 0) ctx.fillText(min.toFixed(2), left - 4, toY(min) + 3);
+    ctx.textAlign = 'center';
+    ctx.fillText('0', left, H - 9);
+    ctx.fillText('h', toX(1), H - 9);
+}
+
+plotKernel('poly6plot', r => poly6(r), 'poly6 (h = 1)');
+plotKernel('poly6gradplot', r => poly6Grad(r), 'poly6 gradient (h = 1)', true);
+plotKernel('spikygradplot', r => spikyGrad(r), 'spiky gradient (h = 1)', true);
+plotKernel('visclapplot', r => viscLap(r), 'viscosity laplacian (h = 1)');

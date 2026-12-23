@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SPH explorable</title>
     <link rel="stylesheet" href="index.css">
 </head>
@@ -80,6 +81,14 @@
 
 </code>
 
+<div class="withoutput">
+    <p class="output">poly6</p>
+    <canvas id="poly6plot" class="kernelplot" width="300" height="150" role="img" aria-label="Plot of the poly6 kernel against distance"></canvas>
+
+    <p class="output">poly6 gradient</p>
+    <canvas id="poly6gradplot" class="kernelplot" width="300" height="150" role="img" aria-label="Plot of the poly6 gradient against distance"></canvas>
+</div>
+
 <!-- particles increasing / decreasing distance + how the kernel changes their applied density -->
 <div class="withoutput">
     <p class="output">Particle density (x1000): <span id="densitykernelOutput">0</span> </p>
@@ -128,7 +137,7 @@
     if r < h :
     &nbsp&nbsp&nbsp&nbsppoly6grad(h,r) = -24 / (PI * h^8)*r*(h^2 - r^2)^2
     else
-    &nbsp&nbsp&nbsp&nbsp
+    &nbsp&nbsp&nbsp&nbsp0
 
     if r < h :
     &nbsp&nbsp&nbsp&nbspspikygrad(h,r) = -30 / (PI * h^5) * (h - r)^2
@@ -138,6 +147,11 @@
     where r = distance, h = smoothing radius
 
 </code>
+
+<div class="withoutput">
+    <p class="output">spiky gradient</p>
+    <canvas id="spikygradplot" class="kernelplot" width="300" height="150" role="img" aria-label="Plot of the spiky gradient against distance"></canvas>
+</div>
 
 <!-- two draggable particles, spiky, show force against distance -->
 <canvas id="spikyforce" width="300" height="150"></canvas>
@@ -205,16 +219,22 @@
     if r < h :
     &nbsp&nbsp&nbsp&nbspviscLap(h,r) = 40 / (PI * h^5) * (h - r);
     else
-    &nbsp&nbsp&nbsp&nbsp
+    &nbsp&nbsp&nbsp&nbsp0
 
     where r = distance, h = smoothing radius
 
 </code>
 
+<div class="withoutput">
+    <p class="output"><p class="output">Viscosity laplacian</p>
+    <canvas id="visclapplot" class="kernelplot" width="300" height="150" role="img" aria-label="Plot of the viscosity laplacian against distance"></canvas>
+</div>
+
+
 <code class="formula">
     force = 0
     for other in particles {
-    &nbsp&nbsp&nbsp&nbspforce += μ * mass * (current.vel - other.vel) / other.density * viscLap(r,h)
+    &nbsp&nbsp&nbsp&nbspforce += μ * mass * (other.vel - current.vel) / other.density * viscLap(r,h)
     }
     where current is the particle we are calculating the forces of, and "other" is every neighbour particle
 
@@ -227,8 +247,10 @@
 </p>
 
 <!-- two particles moving left right, one particle in the middle staying still, affect all by viscosity based on constant -->
-<p>click to reset</p>
-<canvas id="viscousdemo" width="300" height="150"></canvas>
+<div class="withoutput">
+    <p class="output">click to reset</p>
+    <canvas id="viscousdemo" width="300" height="150"></canvas>
+</div>
 <label>Viscosity <input id="viscousdemoViscosity" type="range"  min="0" max="1" step="0.1" value="0.2"></label><span id="viscousdemoViscosityValue">0.2</span> <!-- viscosity constant -->
 
 <h3> From force to movement </h3>
@@ -264,7 +286,10 @@
 </code>
 
 <!-- various particles getting to perfect ideal density -->
-<canvas id="finaldemo" width="300" height="150"></canvas>
+<div class="withoutput">
+    <p class="output">click to reset</p>
+    <canvas id="finaldemo" width="300" height="150"></canvas>
+</div>
 <label>Gravity <input id="finaldemoGravity" type="range" min="-600" max="600" step="10" value="250"></label><span id="finaldemoGravityValue">250</span>
 
 <p>
