@@ -264,12 +264,12 @@ function clearAndFrame(ctx) {
         density = poly6(0, h) + poly6(distance, h)
         center.draw(ctx);
         other.draw(ctx, "#139803");
-        radiusOutput.textContent = density;
+        radiusOutput.textContent = String(density * 1000);
     }
 
     radiusInput.addEventListener("input", function() {
         render();
-        radiusValue.textContent = this.value;
+        radiusValue.textContent = this.value
     });
 
     particlesDistanceInput.addEventListener("input", function() {
@@ -278,7 +278,7 @@ function clearAndFrame(ctx) {
     });
 
     render();
-    radiusOutput.textContent = density;
+    radiusOutput.textContent = String(density * 1000);
 })();
 
 (function initPoly6force() {

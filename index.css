@@ -1,0 +1,127 @@
+:root {
+    color-scheme: light dark;
+    --bg: #f4f8fa;
+    --text: #14232e;
+    --muted: #556b7a;
+    --water: #1673b1;
+    --line: #c5d8e3;
+    --tank: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0f1c26;
+        --text: #dbe7ee;
+        --muted: #93aaba;
+        --water: #5cb8ee;
+        --line: #2a4252;
+        --tank: #e9f1f5;
+    }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 3rem;
+    background: var(--bg);
+    color: var(--text);
+    font: 1.0625rem/1.65 Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    overflow-wrap: break-word;
+}
+
+h1, h2, h3 {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+h1 { margin: 0 0 1.5rem; font-size: 1.9rem; letter-spacing: -0.02em; }
+h2 { margin: 2.5rem 0 0.75rem; font-size: 1.4rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--water); }
+h3 { margin: 2rem 0 0.5rem; font-size: 1.15rem; color: var(--water); }
+
+ul { padding-left: 1.25rem; }
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 1.5rem 0 0.5rem;
+    background: var(--tank);
+    box-shadow: 0 0 0 1px var(--line);
+}
+
+label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    width: calc(100% - 5rem);
+    font: 0.9rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--muted);
+}
+
+input[type="range"] {
+    flex: 1 1 9rem;
+    min-width: 0;
+    height: 2.75rem;
+    margin: 0;
+    accent-color: var(--water);
+    cursor: pointer;
+}
+
+input:focus-visible {
+    outline: 2px solid var(--water);
+    outline-offset: 2px;
+}
+
+label + span {
+    display: inline-block;
+    width: 4.5rem;
+    text-align: right;
+    vertical-align: middle;
+    font: 0.9rem system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+p span { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+code, .formula, .output {
+    font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+}
+
+.formula {
+    display: block;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 1rem 0;
+    padding: 0.75rem 1rem;
+    background-color: rgba(10,10,10,0.05)
+}
+
+.withoutput > canvas {
+    margin-top: 0;
+}
+
+.withoutput > p {
+    margin-bottom: 0.25em;
+    margin-top: 1.5em;
+}
+
+footer {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.85rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+    body { padding: 3rem 1.5rem 4rem; font-size: 1.125rem; }
+    h1 { font-size: 2.5rem; }
+    input[type="range"] { height: 2rem; }
+}

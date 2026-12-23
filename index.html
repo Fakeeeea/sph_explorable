@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <title>SPH explorable</title>
+    <link rel="stylesheet" href="index.css">
 </head>
 <body>
 
-<h1>Making a SPH (Smoothed Particle Hydrodynamics) fluid simulator</h1>
+<h1>SPH Explorable</h1>
 
 <h2> The intuition </h2>
 <p>
@@ -56,9 +57,11 @@
 </p>
 
 <!-- particle surrounded by other particles -->
-<canvas id="densitykerneless" width="300" height="150"></canvas>
-<label>Smoothing radius<input type="range" id="densitykernelessRadius" min="0.1" max="100" step="0.1" value="1"></label><span id="densitykernelessValue">1</span> <!-- smoothing radius -->
-<p>Particle density: <span id="densitykernelessOutput">0</span> </p>
+<div class="withoutput">
+    <p class="output">Particle density: <span id="densitykernelessOutput">0</span> </p>
+    <canvas id="densitykerneless" width="300" height="150"></canvas>
+</div>
+<label>Smoothing radius<input type="range" id="densitykernelessRadius" min="0.1" max="100" step="0.1" value="10"></label><span id="densitykernelessValue">10</span> <!-- smoothing radius -->
 <p>
     Now, if we think about it, the closer a certain particle is to another particle, the stronger should the repulsing force be, as with magnets.
     Also, the farther another particle is, the less it should contribute. The way we model this behaviour is with "smoothing kernels", a funky
@@ -68,29 +71,52 @@
     The reference used to make this explorable uses a particular bell shaped kernel, the poly6 smoothing kernel.
 </p>
 
+<code class="formula">
+    if r < h :
+    &nbsp&nbsp&nbsp&nbsppoly6_2d(h,r) = 4 / (PI * h^8) * (h^2 - r^2)^3;
+    else
+    &nbsp&nbsp&nbsp&nbsp0
+    where r = distance, h = smoothing radius
+
+</code>
+
 <!-- particles increasing / decreasing distance + how the kernel changes their applied density -->
-<canvas id="densitykernel" width="300" height="150"></canvas>
+<div class="withoutput">
+    <p class="output">Particle density (x1000): <span id="densitykernelOutput">0</span> </p>
+    <canvas id="densitykernel" width="300" height="150"></canvas>
+</div>
 <label>Distance<input type="range" id="densitykernelDistance" min="0.1" max="150" step="0.1" value="100"></label><span id="densitykernelDistanceValue">100</span> <!-- particles distance -->
-<label>Smoothing radius<input type="range" id="densitykernelRadius" min="0.1" max="100" step="0.1" value="1"></label><span id="densitykernelRadiusValue">1</span> <!-- smoothing radius -->
-<p>Particle density: <span id="densitykernelOutput">0</span> </p>
+<label>Smoothing radius<input type="range" id="densitykernelRadius" min="0.1" max="100" step="0.1" value="30"></label><span id="densitykernelRadiusValue">30</span> <!-- smoothing radius -->
 
 <p>
     From density we can derive the force we talked about. We pick an ideal density, the one we want our fluid to have, and check how far off each particle is:
+</p>
 
-    pressure = k * ( density - ideal density)
+<code class="formula">
+    pressure = k * ( density - ideal_density)
 
+</code>
+
+<p>
     Here k is a "stiffness constant", which sets how strong the force is. If density is higher than the ideal, pressure is positive and particles push apart.
     If it's lower, pressure is negative and they pull together. So particles move from high pressure towards low pressure, just like a fluid would!
 
     To turn pressure into a force, we use the gradient of a kernel: how quickly it changes, and in which direction.
-
-    Fi = - sum massj * pressurei / densityj * nablaWpoly6
 </p>
+
+<code class="formula">
+    force = 0
+    for other in particles {
+    &nbsp&nbsp&nbsp&nbspforce += - mass * current.pressure / other.density * poly6grad(h,r)
+    }
+    where current is the particle we are calculating the forces of, and "other" is every neighbour particle
+
+</code>
 
 <!-- two draggable particles, poly6, show force against distance -->
 <canvas id="poly6force" width="300" height="150"></canvas>
-<label>Ideal density <input id="poly6forceDensity" type="range" min="0.0001" max="0.1" step="0.0001" value="0.0001"></label><span id="poly6forceDensityValue">0.0001</span>
-<label>Distance <input id="poly6forceDistance" type="range"  min="0.1" max="150" step="0.1" value="100"></label><span id="poly6forceDistanceValue">100</span>
+<label>Ideal density <input id="poly6forceDensity" type="range" min="0.00001" max="0.002" step="0.00001" value="0.0001"></label><span id="poly6forceDensityValue">0.0001</span>
+<label>Distance <input id="poly6forceDistance" type="range"  min="0.1" max="150" step="0.1" value="50"></label><span id="poly6forceDistanceValue">50</span>
 
 <p>
     You might have noticed how our force is not really that strong when we get closer and closer to 0 distance, and the reason is how our poly6 smoothing kernel is
@@ -98,27 +124,61 @@
     a strong rate of change even when our distance is as small as possible, and that's why for pressure we switch to the spiky smoothing kernel!
 </p>
 
+<code class="formula">
+    if r < h :
+    &nbsp&nbsp&nbsp&nbsppoly6grad(h,r) = -24 / (PI * h^8)*r*(h^2 - r^2)^2
+    else
+    &nbsp&nbsp&nbsp&nbsp
+
+    if r < h :
+    &nbsp&nbsp&nbsp&nbspspikygrad(h,r) = -30 / (PI * h^5) * (h - r)^2
+    else
+    &nbsp&nbsp&nbsp&nbsp0
+
+    where r = distance, h = smoothing radius
+
+</code>
+
 <!-- two draggable particles, spiky, show force against distance -->
 <canvas id="spikyforce" width="300" height="150"></canvas>
-<label>Ideal density <input id="spikyforceDensity" type="range" min="0.0001" max="0.1" step="0.0001" value="0.0001"></label><span id="spikyforceDensityValue">0.0001</span>
-<label>Distance <input id="spikyforceDistance" type="range"  min="0.1" max="150" step="0.1" value="100"></label><span id="spikyforceDistanceValue">100</span>
+<label>Ideal density <input id="spikyforceDensity" type="range" min="0.00001" max="0.002" step="0.00001" value="0.0001"></label><span id="spikyforceDensityValue">0.0001</span>
+<label>Distance <input id="spikyforceDistance" type="range"  min="0.1" max="150" step="0.1" value="50"></label><span id="spikyforceDistanceValue">50</span>
 
 <h3> Keeping pressure symmetric </h3>
 
 <p>
     One issue remains. If particle A only uses B's pressure, and B only uses A's, the two feel different strengths of push whenever their pressures differ.
-    The fix is for both to use the average, (pressure_A + pressure_B) / 2. The full force on particle i, summed over every neighbor j, is:
+    The fix is for both to use the average,
+</p>
 
-    Fi = - sum massj * (pressurei + pressurej ) / (2 * densityj) * nablaWspiky
+<code class="formula">
+    (pressure_A + pressure_B) / 2.
 
+</code>
+
+<p>
+    The full force on particle i, summed over every neighbor, is:
+</p>
+
+<code class="formula">
+    force = 0
+    for other in particles {
+    &nbsp&nbsp&nbsp&nbspforce average = (current.pressure + other.pressure) / 2
+    &nbsp&nbsp&nbsp&nbspforce += - mass * average/other.density * spikygrad(h,r)
+    }
+    where current is the particle we are calculating the forces of, and "other" is every neighbour particle
+
+</code>
+
+<p>
     Note that this is a force per unit of volume, and that's why Fa and Fb for a pair may not look exactly opposite, but
-    once each is multiplied yb it's particle's volume (mass / density) they are!
+    once each is multiplied by it's particle's volume (mass / density) they are!
 </p>
 
 <!-- particles that can be moved too close, show pressure, use spiky, show that it's not symmetric, toggle for symmetric -->
 <canvas id="spikysymmetry" width="300" height="150"></canvas>
-<label>Ideal density <input id="spikysymmetryDensity" type="range" min="0.0001" max="0.1" step="0.0001" value="0.0001"></label><span id="spikysymmetryDensityValue">0.0001</span>
-<label>Distance <input id="spikysymmetryDistance" type="range"  min="0.1" max="150" step="0.1" value="100"></label><span id="spikysymmetryDistanceValue">100</span>
+<label>Ideal density <input id="spikysymmetryDensity" type="range" min="0.00001" max="0.002" step="0.00001" value="0.0001"></label><span id="spikysymmetryDensityValue">0.0001</span>
+<label>Distance <input id="spikysymmetryDistance" type="range"  min="0.1" max="150" step="0.1" value="50"></label><span id="spikysymmetryDistanceValue">50</span>
 
 <h3> Viscosity </h3>
 
@@ -139,9 +199,28 @@
     So we switch to a new kernel, the viscosity kernel, whose laplacian is always positive and never pushes particles apart.
 
     Therefore, our final viscosity formula, for any particle is the following:
+</p>
 
-    Fvisci = μ * sum mass j * (velj - veli) / densityj * LaplacianViscosityKernel
+<code class="formula">
+    if r < h :
+    &nbsp&nbsp&nbsp&nbspviscLap(h,r) = 40 / (PI * h^5) * (h - r);
+    else
+    &nbsp&nbsp&nbsp&nbsp
 
+    where r = distance, h = smoothing radius
+
+</code>
+
+<code class="formula">
+    force = 0
+    for other in particles {
+    &nbsp&nbsp&nbsp&nbspforce += μ * mass * (current.vel - other.vel) / other.density * viscLap(r,h)
+    }
+    where current is the particle we are calculating the forces of, and "other" is every neighbour particle
+
+</code>
+
+<p>
     Where μ is the viscosity constant, modulating how strong our viscosity force is.
 
     Note how as always mass / density appears, as we compute forces per unit of volume!
@@ -167,15 +246,22 @@
 
     Then why isn't gravity divided too? Gravity pulls harder on heavier things: per unit of volume it is density × gravity.
     Divide that by density and we are left with just gravity, which is why everything falls with the same acceleration. So our acceleration is:
+<p>
 
-    accelerationi = (Fi + Fvisci) / densityi + gravity
+<code class="formula">
+    acceleration = (F + Fvisc) / density + gravity
 
+</code>
+
+<p>
     At this point, updating each particle at every time step is just:
-
-    <code>velocityi += accelerationi * timestep</code>
-    positioni += velocity * timestep
-
 </p>
+
+<code class="formula">
+    velocity += acceleration * timestep
+    position += velocity * timestep
+
+</code>
 
 <!-- various particles getting to perfect ideal density -->
 <canvas id="finaldemo" width="300" height="150"></canvas>
@@ -186,6 +272,10 @@
 </p>
 <!-- various particles getting to perfect ideal density, mouse movement -->
 <canvas id="finaldemomouse" width="300" height="150"></canvas>
+
+<p>
+    While our simulation looks far from a fluid, what matters is that it moves like a fluid, because from then on it's only some rendering magic to apply!
+</p>
 
 <footer>
     References: https://matthias-research.github.io/pages/publications/sca03.pdf
